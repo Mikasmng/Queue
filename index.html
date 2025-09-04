@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visualisasi Queue Interaktif</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f7fb; margin: 0; padding: 20px; }
+    h1 { text-align: center; color: #0056a6; }
+    section { background: #fff; padding: 20px; margin: 20px auto; border-radius: 12px; max-width: 950px; box-shadow: 0 3px 8px rgba(0,0,0,0.1); }
+    h2 { color: #0056a6; margin-bottom: 10px; }
+    .controls { margin-bottom: 12px; }
+    .controls input { padding: 6px; width: 150px; border: 1px solid #bbb; border-radius: 4px; margin: 3px 0; }
+    .controls button { padding: 6px 12px; margin: 4px 2px; background: #0056a6; color: white; border: none; border-radius: 4px; cursor: pointer; transition: 0.2s; }
+    .controls button:hover { background: #003f7d; }
+    .queue { display: flex; gap: 15px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+    .cell { width: 60px; height: 60px; border: 2px solid #0056a6; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; background: #e8f3ff; position: relative; transition: all 0.3s ease; }
+    .front { background: #c4f2d0 !important; }
+    .rear { background: #fcd8d4 !important; }
+    .front::after, .rear::after { position: absolute; top: -20px; font-size: 12px; font-weight: bold; }
+    .front::after { content: "Front"; color: green; }
+    .rear::after { content: "Rear"; color: red; }
+    .node { display: flex; align-items: center; animation: fadeIn 0.3s; }
+    .dataBox { width: 60px; height: 60px; border: 2px solid purple; display: flex; align-items: center; justify-content: center; background: #f7ecff; font-weight: bold; border-radius: 6px 0 0 6px; }
+    .ptrBox { width: 30px; height: 60px; border: 2px solid purple; border-left: none; border-radius: 0 6px 6px 0; position: relative; }
+    .ptrBox.diagonal::after { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(to top right, transparent 49%, purple 50%, purple 52%, transparent 53%); }
+    .arrow { font-size: 20px; color: black; margin: 0 5px; }
+    .circular { display: flex; gap: 15px; margin-top: 10px; }
+    .status { margin-top: 10px; font-weight: bold; color: #444; }
+  </style>
+</head>
+<body>
+  <h1>Visualisasi Queue Interaktif</h1>
+
+  <!-- Array Statis -->
+  <section>
+    <h2>Queue dengan Array Statis</h2>
+    <div class="controls">
+      <input type="number" id="maxArrayInput" placeholder="Set Max Queue"/>
+      <button onclick="setMaxArray()">Inisialisasi</button><br>
+      <input type="text" id="arrayInput" placeholder="Data baru"/>
+      <button onclick="enqueueArray()">Enqueue</button>
+      <button onclick="dequeueArray()">Dequeue</button>
+    </div>
+    <div id="arrayQueue" class="queue"></div>
+    <div id="arrayStatus" class="status"></div>
+  </section>
+
+  <!-- Linked List -->
+  <section>
+    <h2>Queue dengan Linked List</h2>
+    <div class="controls">
+      <button onclick="resetList()">Inisialisasi</button><br>
+      <input type="text" id="listInput" placeholder="Data baru"/>
+      <button onclick="enqueueList()">Enqueue</button>
+      <button onclick="dequeueList()">Dequeue</button>
+    </div>
+    <div id="listQueue" class="queue"></div>
+    <div id="listStatus" class="status"></div>
+  </section>
+
+  <!-- Circular Queue -->
+  <section>
+    <h2>Queue Circular</h2>
+    <div class="controls">
+      <input type="number" id="maxCircularInput" placeholder="Set Max Queue"/>
+      <button onclick="setMaxCircular()">Inisialisasi</button><br>
+      <input type="text" id="circularInput" placeholder="Data baru"/>
+      <button onclick="enqueueCircular()">Enqueue</button>
+      <button onclick="dequeueCircular()">Dequeue</button>
+    </div>
+    <div id="circularQueue" class="circular"></div>
+    <div id="circularStatus" class="status"></div>
+  </section>
+
+  <script>
+    // ------------------ Array Statis ------------------
+    let arrQueue = [];
+    let maxArray = 4;
+    function setMaxArray() {
+      const val = parseInt(document.getElementById("maxArrayInput").value);
+      if (!val || val <= 0) return alert("Masukkan angka valid!");
+      maxArray = val; resetArray();
+      document.getElementById("arrayStatus").textContent = "Inisialisasi: front=0, rear=0, max=" + maxArray;
+    }
+    function renderArray() {
+      const container = document.getElementById("arrayQueue");
+      container.innerHTML = "";
+      for (let i = 0; i < maxArray; i++) {
+        const div = document.createElement("div");
+        div.className = "cell";
+        if (arrQueue[i] !== undefined) div.textContent = arrQueue[i];
+        if (i === 0 && arrQueue.length > 0) div.classList.add("front");
+        if (i === arrQueue.length - 1 && arrQueue.length > 0) div.classList.add("rear");
+        container.appendChild(div);
+      }
+    }
+    function enqueueArray() {
+      if (arrQueue.length >= maxArray) {
+        document.getElementById("arrayStatus").textContent = "Operasi Penuh: Queue penuh, Enqueue gagal!";
+        return;
+      }
+      const val = document.getElementById("arrayInput").value;
+      if (val) {
+        arrQueue.push(val);
+        renderArray();
+        document.getElementById("arrayInput").value = "";
+        document.getElementById("arrayStatus").textContent = "Enqueue: data " + val + " masuk ke Rear";
+      }
+    }
+    function dequeueArray() {
+      if (arrQueue.length === 0) {
+        document.getElementById("arrayStatus").textContent = "Operasi Kosong: Queue kosong, Dequeue gagal!";
+        return;
+      }
+      if (arrQueue.length === 1) {
+        let removed = arrQueue.shift();
+        renderArray();
+        document.getElementById("arrayStatus").textContent = "Dequeue: data " + removed + " dihapus, Queue jadi kosong.";
+      } else {
+        let removed = arrQueue.shift();
+        renderArray();
+        document.getElementById("arrayStatus").textContent = "Dequeue: data " + removed + " dihapus, elemen bergeser ke depan.";
+      }
+    }
+    function resetArray() { arrQueue = []; renderArray(); }
+    renderArray();
+
+    // ------------------ Linked List ------------------
+    let listQueue = [];
+    function renderList() {
+      const container = document.getElementById("listQueue");
+      container.innerHTML = "";
+      if (listQueue.length === 0) {
+        const ptr = document.createElement("div");
+        ptr.className = "ptrBox diagonal";
+        container.appendChild(ptr);
+        return;
+      }
+      listQueue.forEach((val, idx) => {
+        const node = document.createElement("div");
+        node.className = "node";
+        const dataBox = document.createElement("div");
+        dataBox.className = "dataBox";
+        dataBox.textContent = val;
+        node.appendChild(dataBox);
+        const ptrBox = document.createElement("div");
+        ptrBox.className = "ptrBox";
+        if (idx === listQueue.length - 1) ptrBox.classList.add("diagonal");
+        node.appendChild(ptrBox);
+        container.appendChild(node);
+        if (idx < listQueue.length - 1) {
+          const arrow = document.createElement("div");
+          arrow.className = "arrow";
+          arrow.textContent = "→";
+          container.appendChild(arrow);
+        }
+      });
+    }
+    function enqueueList() {
+      const val = document.getElementById("listInput").value;
+      if (val) {
+        listQueue.push(val);
+        renderList();
+        document.getElementById("listInput").value = "";
+        document.getElementById("listStatus").textContent = listQueue.length === 1 ?
+          "Operasi Kosong: Queue kosong, data " + val + " menjadi simpul pertama." :
+          "Enqueue: data " + val + " masuk ke Rear.";
+      }
+    }
+    function dequeueList() {
+      if (listQueue.length === 0) {
+        document.getElementById("listStatus").textContent = "Operasi Kosong: Queue kosong, Dequeue gagal!";
+        return;
+      }
+      if (listQueue.length === 1) {
+        let removed = listQueue.shift();
+        renderList();
+        document.getElementById("listStatus").textContent = "Operasi Satu Simpul: data " + removed + " dihapus, Queue jadi kosong.";
+      } else {
+        let removed = listQueue.shift();
+        renderList();
+        document.getElementById("listStatus").textContent = "Dequeue: data " + removed + " dihapus dari Front.";
+      }
+    }
+    function resetList() {
+      listQueue = []; renderList();
+      document.getElementById("listStatus").textContent = "Inisialisasi: front=null, rear=null.";
+    }
+    renderList();
+
+    // ------------------ Circular Queue ------------------
+    let circularQueue = [];
+    let front = -1, rear = -1;
+    let maxCircular = 4;
+
+    function setMaxCircular() {
+      const val = parseInt(document.getElementById("maxCircularInput").value);
+      if (!val || val <= 0) return alert("Masukkan angka valid!");
+      maxCircular = val; resetCircular();
+      document.getElementById("circularStatus").textContent = "Inisialisasi: front=-1, rear=-1, max=" + maxCircular;
+    }
+    function renderCircular() {
+      const container = document.getElementById("circularQueue");
+      container.innerHTML = "";
+      for (let i = 0; i < maxCircular; i++) {
+        const div = document.createElement("div");
+        div.className = "cell";
+        if (circularQueue[i] !== null) div.textContent = circularQueue[i];
+        if (i === front && front !== -1) div.classList.add("front");
+        if (i === rear && rear !== -1) div.classList.add("rear");
+        container.appendChild(div);
+      }
+    }
+    function enqueueCircular() {
+      const val = document.getElementById("circularInput").value;
+      if ((front === 0 && rear === maxCircular - 1) || (rear + 1) % maxCircular === front) {
+        document.getElementById("circularStatus").textContent = "Operasi Penuh: Queue penuh, Enqueue gagal!";
+        return;
+      }
+      if (val) {
+        if (front === -1) { front = rear = 0; }
+        else { rear = (rear + 1) % maxCircular; }
+        circularQueue[rear] = val;
+        renderCircular();
+        document.getElementById("circularInput").value = "";
+        document.getElementById("circularStatus").textContent = "Enqueue: data " + val + " masuk ke Rear.";
+      }
+    }
+    function dequeueCircular() {
+      if (front === -1) {
+        document.getElementById("circularStatus").textContent = "Operasi Kosong: Queue kosong, Dequeue gagal!";
+        return;
+      }
+      if (front === rear) {
+        let removed = circularQueue[front];
+        circularQueue[front] = null; front = rear = -1;
+        renderCircular();
+        document.getElementById("circularStatus").textContent = "Dequeue: data " + removed + " dihapus, Queue jadi kosong.";
+      } else {
+        let removed = circularQueue[front];
+        circularQueue[front] = null;
+        front = (front + 1) % maxCircular;
+        renderCircular();
+        document.getElementById("circularStatus").textContent = "Dequeue: data " + removed + " dihapus dari Front.";
+      }
+    }
+    function resetCircular() {
+      circularQueue = Array(maxCircular).fill(null);
+      front = rear = -1;
+      renderCircular();
+    }
+    resetCircular();
+  </script>
+</body>
+</html>
